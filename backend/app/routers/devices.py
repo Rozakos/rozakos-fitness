@@ -49,6 +49,7 @@ def revoke_device(
 def log_device_set(db: Session, user: User, exercise_id: int, body: SetIn) -> WorkoutSet:
     """Log a set from a device into the user's active workout, creating the
     workout-exercise entry if the exercise isn't in the session yet."""
+    db.expire_all()  # the live channel keeps one session open; the phone may have changed the workout
     workout = get_active_workout(db, user)
     if workout is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "No active workout")

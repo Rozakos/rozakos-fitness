@@ -5,7 +5,7 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindo
 
 import { api } from "@/api/client";
 import { ACCOUNT_DELETION_URL, PRIVACY_POLICY_URL, SUPPORT_EMAIL } from "@/api/config";
-import { useBodyweight, usePRs, useWeeklyVolume } from "@/api/hooks";
+import { mondayOf, useBodyweight, usePRs, useWeeklyVolume } from "@/api/hooks";
 import type { LocalDataImportResult } from "@/api/types";
 import { LabeledBars, TrendLine, WeeklyBars } from "@/components/charts";
 import { Button, Card, SectionTitle } from "@/components/ui";
@@ -32,7 +32,9 @@ export default function Profile() {
   // screen padding + card padding, both sides; floored so a folded cover
   // display or a split-screen window never asks for a negative canvas
   const chartW = chartWidth(width, spacing.md * 4);
-  const thisWeek = volume?.length ? volume[volume.length - 1] : null;
+  // the API leaves out weeks without training, so the last entry may be an older week
+  const [currentWeek] = useState(() => mondayOf(new Date()));
+  const thisWeek = volume?.find((w) => w.week_start === currentWeek) ?? null;
   const muscleData = thisWeek
     ? Object.entries(thisWeek.by_muscle_group)
         .sort(([, a], [, b]) => b - a)

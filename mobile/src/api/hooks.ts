@@ -66,6 +66,7 @@ export function useCreateExercise() {
 export function useSetExerciseVideo() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { reportsError: true },
     mutationFn: ({ id, videoUrl }: { id: number; videoUrl: string | null }) =>
       api<Exercise>(`/exercises/${id}`, { method: "PATCH", body: { video_url: videoUrl } }),
     onSuccess: () => qc.invalidateQueries(),
@@ -80,6 +81,7 @@ export function useSetExerciseVideo() {
 export function useSetExerciseSetup() {
   const qc = useQueryClient();
   return useMutation({
+    meta: { reportsError: true },
     mutationFn: ({ id, setup }: { id: number; setup: ExerciseSetupEntry[] }) =>
       api<Exercise>(`/exercises/${id}`, { method: "PATCH", body: { setup } }),
     onSuccess: () => qc.invalidateQueries(),
@@ -152,9 +154,10 @@ export function useWorkout(id: number | undefined) {
   });
 }
 
-function useWorkoutMutation<TArgs>(fn: (args: TArgs) => Promise<unknown>) {
+function useWorkoutMutation<TArgs>(fn: (args: TArgs) => Promise<unknown>, meta?: { reportsError: boolean }) {
   const qc = useQueryClient();
   return useMutation({
+    meta,
     mutationFn: fn,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["active-workout"] });
@@ -231,6 +234,7 @@ export function useLogSet() {
       rpe?: number | null;
       is_warmup?: boolean;
     }) => api<WorkoutSet>(`/workouts/${workoutId}/exercises/${weId}/sets`, { method: "POST", body }),
+    { reportsError: true },
   );
 }
 
@@ -288,11 +292,16 @@ export function useWeeklyVolume(weeks = 12) {
   });
 }
 
-function mondayOf(date: Date): string {
-  const d = new Date(date);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+/** Calendar day on the phone; `toISOString()` would give the UTC day. */
+export function localDay(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function mondayOf(date: Date): string {
+  const d = new Date(date);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return localDay(d);
 }
 
 /**

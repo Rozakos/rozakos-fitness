@@ -14,6 +14,9 @@ Two authentication schemes:
 All weights are **kilograms** everywhere in the API; the app converts to lb at the UI only.
 Warm-up sets (`is_warmup: true`) are excluded from every stats endpoint.
 
+
+All datetimes are UTC and say so (`2026-12-22T08:00:00Z`). Plain dates (bodyweight) are the calendar day on the phone.
+
 ## Auth
 
 | Method & path | Body | Returns |

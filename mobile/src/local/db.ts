@@ -84,6 +84,9 @@ export interface LocalDB {
 // start far above so a growing catalog never collides with stored references.
 const FIRST_LOCAL_ID = 1_000_000;
 const FILE_NAME = "rozakos-local-db.json";
+// Written first and complete, so there is always one whole copy if Android stops the app mid-write.
+const SAFE_COPY_NAME = "rozakos-local-db.safe.json";
+const DAMAGED_NAME = "rozakos-local-db.damaged.json";
 const WEB_KEY = "rozakos_local_db";
 
 function emptyDb(): LocalDB {
@@ -102,31 +105,46 @@ function emptyDb(): LocalDB {
 
 let cache: LocalDB | null = null;
 
-function readRaw(): string | null {
-  if (Platform.OS === "web") return globalThis.localStorage?.getItem(WEB_KEY) ?? null;
+function readRaw(name = FILE_NAME): string | null {
+  if (Platform.OS === "web") {
+    return name === FILE_NAME ? (globalThis.localStorage?.getItem(WEB_KEY) ?? null) : null;
+  }
   // Required lazily so the native module never loads on web.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { File, Paths } = require("expo-file-system") as typeof import("expo-file-system");
-  const file = new File(Paths.document, FILE_NAME);
+  const file = new File(Paths.document, name);
   return file.exists ? file.textSync() : null;
 }
 
-function writeRaw(json: string): void {
+function writeRaw(json: string, name = FILE_NAME): void {
   if (Platform.OS === "web") {
-    globalThis.localStorage?.setItem(WEB_KEY, json);
+    if (name === FILE_NAME) globalThis.localStorage?.setItem(WEB_KEY, json);
     return;
   }
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { File, Paths } = require("expo-file-system") as typeof import("expo-file-system");
-  const file = new File(Paths.document, FILE_NAME);
+  const file = new File(Paths.document, name);
   if (!file.exists) file.create();
   file.write(json);
+}
+
+function parseDb(raw: string | null): LocalDB | null {
+  if (!raw) return null;
+  try {
+    return { ...emptyDb(), ...(JSON.parse(raw) as LocalDB) };
+  } catch {
+    return null;
+  }
 }
 
 export function loadDb(): LocalDB {
   if (cache === null) {
     const raw = readRaw();
-    cache = raw ? { ...emptyDb(), ...(JSON.parse(raw) as LocalDB) } : emptyDb();
+    cache = parseDb(raw);
+    if (cache === null) {
+      if (raw) writeRaw(raw, DAMAGED_NAME); // keep it, it may still be repaired by hand
+      cache = parseDb(readRaw(SAFE_COPY_NAME)) ?? emptyDb();
+    }
   }
   return cache;
 }
@@ -134,7 +152,9 @@ export function loadDb(): LocalDB {
 export function saveDb(): void {
   if (cache !== null) {
     cache.revision += 1;
-    writeRaw(JSON.stringify(cache));
+    const json = JSON.stringify(cache);
+    writeRaw(json, SAFE_COPY_NAME);
+    writeRaw(json);
   }
 }
 

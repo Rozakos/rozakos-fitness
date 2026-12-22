@@ -143,3 +143,23 @@ def test_workout_isolation_between_users(client, headers):
     ).json()
     other_headers = {"Authorization": f"Bearer {other['access_token']}"}
     assert client.get(f"/workouts/{workout['id']}", headers=other_headers).status_code == 404
+
+
+def test_datetimes_state_their_zone(client, headers):
+    workout = client.post("/workouts", json={}, headers=headers).json()
+    assert workout["started_at"].endswith("Z")
+    # and once more when the value comes back from SQLite, which forgets the zone
+    active = client.get("/workouts/active", headers=headers).json()
+    assert active["started_at"].endswith("Z")
+
+
+def test_used_routine_can_be_deleted_and_history_stays(client, headers):
+    routine = client.post("/routines", json={"name": "Push", "exercises": []}, headers=headers).json()
+    workout = client.post("/workouts", json={"routine_id": routine["id"]}, headers=headers).json()
+    assert client.post(f"/workouts/{workout['id']}/finish", headers=headers).status_code == 200
+
+    assert client.delete(f"/routines/{routine['id']}", headers=headers).status_code == 204
+
+    kept = client.get(f"/workouts/{workout['id']}", headers=headers).json()
+    assert kept["id"] == workout["id"]
+    assert kept["routine_id"] is None

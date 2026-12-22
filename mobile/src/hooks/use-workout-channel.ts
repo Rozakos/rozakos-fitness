@@ -11,6 +11,9 @@ export interface LiveRep {
   at: number;
 }
 
+/** Keeps the connection open through proxies and shows a dead one. */
+const PING_MS = 30_000;
+
 /**
  * Joins the live channel of the active workout. Device-logged sets arrive as
  * `set_logged` (we refetch the workout); in-progress reps arrive as `rep`
@@ -26,32 +29,55 @@ export function useWorkoutChannel(workoutId: number | undefined) {
   useEffect(() => {
     if (workoutId === undefined || !token) return;
     let closed = false;
-    const ws = new WebSocket(`${WS_URL}/ws/workout/${workoutId}?token=${token}`);
-    wsRef.current = ws;
+    let attempts = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let ping: ReturnType<typeof setInterval> | undefined;
 
-    ws.onopen = () => setConnected(true);
-    ws.onclose = () => {
-      if (!closed) setConnected(false);
+    const connect = () => {
+      const ws = new WebSocket(`${WS_URL}/ws/workout/${workoutId}?token=${token}`);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setConnected(true);
+        // sets a device logged while we were away
+        if (attempts > 0) qc.invalidateQueries({ queryKey: ["active-workout"] });
+        attempts = 0;
+        ping = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "ping" }));
+        }, PING_MS);
+      };
+      ws.onclose = (event) => {
+        clearInterval(ping);
+        if (closed) return;
+        setConnected(false);
+        // 4401 and 4404: signed out or not our workout, trying again cannot help
+        if (event.code === 4401 || event.code === 4404) return;
+        retry = setTimeout(connect, Math.min(30_000, 2_000 * 2 ** attempts));
+        attempts += 1;
+      };
+      ws.onmessage = (event) => {
+        let msg: LiveMessage;
+        try {
+          msg = JSON.parse(event.data as string);
+        } catch {
+          return;
+        }
+        if (msg.type === "rep") {
+          setLiveRep({ exerciseId: msg.exercise_id, count: msg.count, at: Date.now() });
+        } else if (msg.type === "set_logged") {
+          setLiveRep(null);
+          qc.invalidateQueries({ queryKey: ["active-workout"] });
+        }
+      };
     };
-    ws.onmessage = (event) => {
-      let msg: LiveMessage;
-      try {
-        msg = JSON.parse(event.data as string);
-      } catch {
-        return;
-      }
-      if (msg.type === "rep") {
-        setLiveRep({ exerciseId: msg.exercise_id, count: msg.count, at: Date.now() });
-      } else if (msg.type === "set_logged") {
-        setLiveRep(null);
-        qc.invalidateQueries({ queryKey: ["active-workout"] });
-      }
-    };
+    connect();
 
     return () => {
       closed = true;
+      clearTimeout(retry);
+      clearInterval(ping);
       setConnected(false);
-      ws.close();
+      wsRef.current?.close();
     };
   }, [workoutId, token, qc]);
 

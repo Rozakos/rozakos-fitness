@@ -14,7 +14,7 @@ import {
 import { ExercisePicker } from "@/components/exercise-picker";
 import { RestTimer } from "@/components/rest-timer";
 import { SessionBar } from "@/components/session-bar";
-import { Button, EmptyState, Input, Loading } from "@/components/ui";
+import { Button, EmptyState, ErrorState, Input, Loading } from "@/components/ui";
 import { WorkoutExerciseCard } from "@/components/workout-exercise-card";
 import { useWorkoutChannel } from "@/hooks/use-workout-channel";
 import { useAuth } from "@/store/auth";
@@ -23,7 +23,7 @@ import { colors, spacing } from "@/theme/colors";
 export default function WorkoutScreen() {
   const router = useRouter();
   const localMode = useAuth((s) => s.localMode);
-  const { data: workout, isLoading } = useActiveWorkout();
+  const { data: workout, isLoading, isError, isFetching, refetch } = useActiveWorkout();
   const startWorkout = useStartWorkout();
   const finishWorkout = useFinishWorkout();
   const deleteWorkout = useDeleteWorkout();
@@ -48,6 +48,8 @@ export default function WorkoutScreen() {
   }, []);
 
   if (isLoading) return <Loading />;
+  // not the same as «no workout»: one may be running that we could not load
+  if (isError && !workout) return <ErrorState onRetry={() => refetch()} retrying={isFetching} />;
 
   if (!workout) {
     return (

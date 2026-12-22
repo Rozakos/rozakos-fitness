@@ -21,6 +21,16 @@ interface AuthState {
   signOut: () => Promise<void>;
 }
 
+/** A damaged entry must not keep the app on its loading screen. */
+function parseUser(json: string | null): User | null {
+  if (!json) return null;
+  try {
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
 export const useAuth = create<AuthState>((set) => ({
   token: null,
   user: null,
@@ -34,7 +44,7 @@ export const useAuth = create<AuthState>((set) => ({
     ]);
     set({
       token,
-      user: userJson ? JSON.parse(userJson) : null,
+      user: parseUser(userJson),
       localMode: localMode === "1",
       hydrated: true,
     });
