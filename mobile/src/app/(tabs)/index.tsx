@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
+  localDay,
   useActiveWorkout,
   useLogBodyweight,
   useRecentWeeks,
@@ -137,7 +138,7 @@ export default function Home() {
             const weight = parseFloat(bw.replace(",", "."));
             if (!Number.isNaN(weight) && weight > 0) {
               logBodyweight.mutate(
-                { date: new Date().toISOString().slice(0, 10), weight_kg: toKg(weight, unit) },
+                { date: localDay(new Date()), weight_kg: toKg(weight, unit) },
                 { onSuccess: () => setBw("") },
               );
             }

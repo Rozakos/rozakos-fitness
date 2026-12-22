@@ -217,3 +217,30 @@ def test_ops_routes_are_hidden_without_the_key(client, monkeypatch, tmp_path):
     res = client.get("/ops/backup", headers=key)
     assert res.status_code == 200
     assert res.content.startswith(b"age-encryption.org/v1")  # never the plaintext .db
+
+
+def test_device_sees_what_the_phone_changed_during_the_connection(client, headers):
+    """One card per exercise and no repeated set number while a device stays connected."""
+    device = make_device(client, headers)
+    exercises = client.get("/exercises", headers=headers).json()
+    first, second = exercises[0]["id"], exercises[1]["id"]
+    workout = client.post("/workouts", json={}, headers=headers).json()
+
+    with client.websocket_connect(f"/ws/workout/{workout['id']}?api_key={device['key']}") as pi:
+        pi.send_json({"type": "set_complete", "exercise_id": first, "reps": 5, "weight_kg": 50})
+        pi.receive_json()
+        card = client.post(
+            f"/workouts/{workout['id']}/exercises", json={"exercise_id": second}, headers=headers
+        ).json()
+        client.post(
+            f"/workouts/{workout['id']}/exercises/{card['id']}/sets",
+            json={"reps": 8, "weight_kg": 40},
+            headers=headers,
+        )
+        pi.send_json({"type": "set_complete", "exercise_id": second, "reps": 6, "weight_kg": 40})
+        pi.receive_json()
+
+    active = client.get("/workouts/active", headers=headers).json()
+    cards = [e for e in active["exercises"] if e["exercise"]["id"] == second]
+    assert len(cards) == 1
+    assert [s["set_number"] for s in cards[0]["sets"]] == [1, 2]

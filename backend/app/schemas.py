@@ -1,6 +1,19 @@
-from datetime import date, datetime
+from datetime import date, timezone
+from datetime import datetime as _datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+def _as_utc(value: _datetime) -> _datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+# SQLite hands datetimes back without a zone. Sent like that, the phone reads them as its
+# own local time and every clock is wrong by the UTC offset, so the zone is always stated.
+datetime = Annotated[_datetime, AfterValidator(_as_utc)]
 
 
 class ORMModel(BaseModel):

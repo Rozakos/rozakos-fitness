@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Routine, RoutineExercise, User
+from ..models import Routine, RoutineExercise, User, Workout
 from ..schemas import RoutineIn, RoutineOut
 from ..security import get_current_user
 from .exercises import apply_exercise_preferences, get_visible_exercise
@@ -93,5 +93,7 @@ def delete_routine(
     routine_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
     routine = get_own_routine(db, user, routine_id)
+    # finished workouts stay in the history, without the link
+    db.query(Workout).filter(Workout.routine_id == routine.id).update({Workout.routine_id: None})
     db.delete(routine)
     db.commit()

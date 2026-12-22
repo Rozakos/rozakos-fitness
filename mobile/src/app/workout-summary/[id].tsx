@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { usePRs, useWorkout } from "@/api/hooks";
-import { Badge, Button, Card, Loading, SectionTitle } from "@/components/ui";
+import { Badge, Button, Card, ErrorState, Loading, SectionTitle } from "@/components/ui";
 import { fromKg, rpeToDisplay, useSettings } from "@/store/settings";
 import { colors, spacing } from "@/theme/colors";
 import { useLayout } from "@/theme/layout";
@@ -12,11 +12,12 @@ const PR_REP_CAP = 12; // server clamps rep records at 12
 export default function WorkoutSummary() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { data: workout, isLoading } = useWorkout(Number(id));
+  const { data: workout, isLoading, isError, isFetching, refetch } = useWorkout(Number(id));
   const { data: prs } = usePRs();
   const { unit, intensityMode } = useSettings();
   const { compact } = useLayout();
 
+  if (isError && !workout) return <ErrorState onRetry={() => refetch()} retrying={isFetching} />;
   if (isLoading || !workout) return <Loading />;
 
   const workingSets = workout.exercises.flatMap((we) =>

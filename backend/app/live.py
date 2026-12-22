@@ -106,6 +106,7 @@ async def workout_channel(
                             db, user, int(message["exercise_id"]), body
                         )
                     except Exception as exc:
+                        db.rollback()
                         await ws.send_json({"type": "error", "detail": str(exc)})
                         continue
                     await manager.broadcast(

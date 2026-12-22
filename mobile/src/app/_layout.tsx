@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
+import { Alert } from "react-native";
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 
 import { OfflineIndicator } from "@/components/offline-indicator";
@@ -14,6 +15,13 @@ import { colors } from "@/theme/colors";
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient({
+  // A tap that failed must say so. Actions with their own message set `meta.reportsError`.
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      if (mutation.meta?.reportsError) return;
+      Alert.alert("That did not work", error.message || "Check your connection and try again.");
+    },
+  }),
   defaultOptions: { queries: { retry: 1, staleTime: 10_000 } },
 });
 
