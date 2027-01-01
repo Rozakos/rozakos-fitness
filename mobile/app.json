@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rozakos Fitness",
     "slug": "rozakos-fitness",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "orientation": "portrait",
     "icon": "./assets/store/icon.png",
     "scheme": "rozakosfitness",
@@ -27,7 +27,7 @@
         "monochromeImage": "./assets/store/monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "output": "static",
