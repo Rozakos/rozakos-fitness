@@ -112,6 +112,7 @@ try {
 
     Step 'Mobile typecheck and lint'
     Push-Location $mobile
+    if (-not (Test-Path 'node_modules')) { npm ci --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { Fail 'npm ci failed in mobile/.' } }
     npx tsc --noEmit
     $tsc = $LASTEXITCODE
     if ($tsc -eq 0) { npx expo lint; $lint = $LASTEXITCODE } else { $lint = 1 }
@@ -167,6 +168,21 @@ try {
   Invoke-Robocopy (Join-Path $mobile 'assets') (Join-Path $BuildDir 'assets') $mirror
   Copy-Item $appJsonPath (Join-Path $BuildDir 'app.json') -Force
   Copy-Item (Join-Path $mobile 'package.json') (Join-Path $BuildDir 'package.json') -Force
+
+  # The build copy has its own node_modules. Without this, a dependency update in the
+  # repo never reached the build: it kept compiling with the old packages.
+  $repoLock = Join-Path $mobile 'package-lock.json'
+  $buildLock = Join-Path $BuildDir 'package-lock.json'
+  $sameLock = (Test-Path $buildLock) -and ((Get-FileHash $repoLock).Hash -eq (Get-FileHash $buildLock).Hash)
+  if (-not $sameLock -or -not (Test-Path (Join-Path $BuildDir 'node_modules'))) {
+    Step "Packages changed: npm ci in $BuildDir"
+    Push-Location $BuildDir
+    Copy-Item $repoLock $buildLock -Force
+    npm ci --no-audit --no-fund
+    $npmCode = $LASTEXITCODE
+    Pop-Location
+    if ($npmCode -ne 0) { Remove-Item $buildLock -ErrorAction SilentlyContinue; Fail 'npm ci failed in the build directory.' }
+  }
 
   # ------------------------------------------------------------------- prebuild
   # version, versionCode and the signing config are all baked into

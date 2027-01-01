@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import os
 import re
+import shutil
 import time
 from pathlib import Path
 
@@ -72,8 +73,9 @@ def status():
     archive_age = age_hours(newest(ENCRYPTED_BACKUP))
     disk_used = None
     try:
-        disk = os.statvfs(settings.backup_directory)
-        disk_used = round(100 * (1 - disk.f_bavail / disk.f_blocks), 1)
+        # shutil, not os.statvfs: same numbers, and the release gate also runs this on Windows
+        disk = shutil.disk_usage(settings.backup_directory)
+        disk_used = round(100 * (1 - disk.free / disk.total), 1)
     except (OSError, ZeroDivisionError):
         pass
     checks = {
