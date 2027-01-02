@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useExercise, useExerciseHistory, useExerciseTrend, usePRs } from "@/api/hooks";
 import { TrendLine } from "@/components/charts";
@@ -16,6 +17,7 @@ function shortDate(iso: string) {
 }
 
 export default function ExerciseDetail() {
+  const insets = useSafeAreaInsets(); // the phone's navigation bar covers the bottom edge
   const refreshControl = useRefreshControl();
   const { id } = useLocalSearchParams<{ id: string }>();
   const exerciseId = Number(id);
@@ -33,7 +35,7 @@ export default function ExerciseDetail() {
     <ScrollView
       refreshControl={refreshControl}
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl }}
+      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl + insets.bottom }}
       // the video and setup editors live here, so the first tap on Save must land
       keyboardShouldPersistTaps="handled"
     >

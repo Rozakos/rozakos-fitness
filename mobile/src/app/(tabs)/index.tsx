@@ -63,7 +63,12 @@ export default function Home() {
       refreshControl={refreshControl}
     >
       <Text style={styles.greeting}>
-        Welcome back, <Text style={{ color: colors.accentBright }}>{user?.display_name}</Text>
+        Welcome back
+        {user?.display_name ? (
+          <>
+            , <Text style={{ color: colors.accentBright }}>{user.display_name}</Text>
+          </>
+        ) : null}
       </Text>
 
       <Card>

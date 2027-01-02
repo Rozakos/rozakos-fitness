@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoutineExerciseInput, useDeleteRoutine, useRoutines, useSaveRoutine } from "@/api/hooks";
 import type { Exercise } from "@/api/types";
@@ -15,6 +16,7 @@ interface EditableExercise extends RoutineExerciseInput {
 }
 
 export default function RoutineEditor() {
+  const insets = useSafeAreaInsets(); // the phone's navigation bar covers the bottom edge
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === "new";
   const router = useRouter();
@@ -78,7 +80,7 @@ export default function RoutineEditor() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl }}
+      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl + insets.bottom }}
       // the name and target boxes live here, so without "handled" the first tap
       // on Save (or on a reorder chevron) after typing is eaten by the keyboard
       keyboardShouldPersistTaps="handled"

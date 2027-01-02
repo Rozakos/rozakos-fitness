@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePRs, useWorkout } from "@/api/hooks";
 import { Badge, Button, Card, ErrorState, Loading, SectionTitle } from "@/components/ui";
@@ -10,6 +11,7 @@ import { useLayout } from "@/theme/layout";
 const PR_REP_CAP = 12; // server clamps rep records at 12
 
 export default function WorkoutSummary() {
+  const insets = useSafeAreaInsets(); // the phone's navigation bar covers the bottom edge
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { data: workout, isLoading, isError, isFetching, refetch } = useWorkout(Number(id));
@@ -47,7 +49,7 @@ export default function WorkoutSummary() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl }}
+      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl + insets.bottom }}
     >
       <Stack.Screen options={{ title: "Workout complete" }} />
       <Text style={styles.headline}>Nice work! 💪</Text>
@@ -58,7 +60,7 @@ export default function WorkoutSummary() {
         <Stat
           label="Duration"
           compact={compact}
-          value={durationMin !== null ? `${durationMin} min` : "—"}
+          value={durationMin !== null ? formatMinutes(durationMin) : "—"}
         />
         <Stat label="Sets" compact={compact} value={String(workingSets.length)} />
         <Stat
@@ -99,6 +101,10 @@ export default function WorkoutSummary() {
       <Button title="Done" onPress={() => router.dismissTo("/")} />
     </ScrollView>
   );
+}
+
+function formatMinutes(min: number) {
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h ${min % 60}m`;
 }
 
 function Stat({

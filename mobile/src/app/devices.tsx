@@ -1,6 +1,7 @@
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCreateDevice, useDevices, useRevokeDevice } from "@/api/hooks";
 import { Button, Card, Input, SectionTitle } from "@/components/ui";
@@ -8,6 +9,7 @@ import { colors, radius, spacing } from "@/theme/colors";
 import { useRefreshControl } from "@/hooks/use-refresh-control";
 
 export default function Devices() {
+  const insets = useSafeAreaInsets(); // the phone's navigation bar covers the bottom edge
   const refreshControl = useRefreshControl();
   const { data: devices } = useDevices();
   const createDevice = useCreateDevice();
@@ -19,7 +21,7 @@ export default function Devices() {
     <ScrollView
       refreshControl={refreshControl}
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl }}
+      contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xl + insets.bottom }}
       // the device-name box lives here: without "handled" the first tap on
       // Create after typing a name is eaten by the keyboard dismissal
       keyboardShouldPersistTaps="handled"
