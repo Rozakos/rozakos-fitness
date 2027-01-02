@@ -75,6 +75,16 @@ device. Do not mark any category as used for advertising, marketing, personaliza
 If a future release adds crash reporting, analytics, Health Connect, camera rep counting,
 notifications, or another SDK, reassess the form before uploading it.
 
+## Console state (2027-01-02)
+
+- App created; 1.10.0 (versionCode 3) is live on Internal testing.
+- Saved: privacy policy, ads, advertising ID, government, financial features, health, category, support email.
+- Data safety: draft, imported from `docs/play-data-safety.csv` (Import from CSV). It can only be
+  submitted after Target audience, which in turn waits for Sign in details.
+- Sign in details: the form makes you confirm the details open *every* feature. Guest mode does not
+  cover sync, device keys or account deletion, so this needs a real review account.
+- Open: sign in details, target audience (18+), content rating (IARC terms), store listing, screenshots.
+
 ## Store and release checklist
 
 1. Complete developer identity/contact verification in Play Console.
